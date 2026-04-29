@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+@theme {
+  --color-xp-blue: #0058e6;
+  --color-xp-blue-dark: #0045b5;
+  --color-xp-blue-light: #2566e8;
+  --color-xp-green: #3c8d2f;
+  --color-xp-green-light: #4ea83f;
+  --color-xp-silver: #ece9d8;
+  --color-xp-silver-dark: #d4d0c8;
+  --color-xp-border: #003399;
+}
+
+body {
+  margin: 0;
+  font-family: 'Tahoma', 'Segoe UI', sans-serif;
+  overflow: hidden;
+  user-select: none;
+  cursor: url('https://raw.githubusercontent.com/yann-bruno/win-xp-cursors/master/png/Arrow.png'), auto;
+}
+
+/* Apply XP cursor to most elements, but NOT resize handles */
+button, a, .cursor-pointer, .window-titlebar {
+  cursor: url('https://raw.githubusercontent.com/yann-bruno/win-xp-cursors/master/png/Arrow.png'), auto !important;
+}
+
+/* Rnd Resize Handles */
+.react-draggable-handle {
+  cursor: grab !important;
+}
+.react-draggable-dragging {
+  cursor: grabbing !important;
+}
+
+/* Ensure resize handles are accessible but clean */
+.react-resizable-handle {
+  opacity: 0;
+  z-index: 50;
+  width: 10px !important;
+  height: 10px !important;
+}
+
+/* Specific handles for Rnd */
+div[class*="react-rnd-handle"] {
+  z-index: 50 !important;
+}
+
+/* Force standard resize cursors for handles */
+div[class*="react-rnd-handle-top"] { cursor: ns-resize !important; }
+div[class*="react-rnd-handle-bottom"] { cursor: ns-resize !important; }
+div[class*="react-rnd-handle-left"] { cursor: ew-resize !important; }
+div[class*="react-rnd-handle-right"] { cursor: ew-resize !important; }
+div[class*="react-rnd-handle-topLeft"] { cursor: nwse-resize !important; }
+div[class*="react-rnd-handle-topRight"] { cursor: nesw-resize !important; }
+div[class*="react-rnd-handle-bottomLeft"] { cursor: nesw-resize !important; }
+div[class*="react-rnd-handle-bottomRight"] { cursor: nwse-resize !important; }
+
+.react-resizable-handle:hover {
+  opacity: 0.5;
+}
