@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { fsApi, type FileEntity, activityLog } from '../../os/fs';
-import { Folder, File, ArrowUp, Clock } from 'lucide-react';
+import { Clock } from 'lucide-react';
 import { showXpAlert } from '../../os/alertStore';
 
 interface FileExplorerProps {
@@ -12,10 +12,15 @@ const FileExplorer: React.FC<FileExplorerProps> = ({ initialFolderId }) => {
   const [files, setFiles] = useState<FileEntity[]>([]);
   const [pathHistory, setPathHistory] = useState<number[]>([initialFolderId ?? 0]);
   const [logs, setLogs] = useState(activityLog.slice(0, 20));
+  const [isRecycleBin, setIsRecycleBin] = useState(false);
 
   const loadFiles = async (id: number) => {
     const data = await fsApi.getFilesByParentId(id);
     setFiles(data);
+    
+    // Check if current folder is the Recycle Bin
+    const current = await fsApi.getFile(id);
+    setIsRecycleBin(current?.name === 'Recycle Bin');
   };
 
   useEffect(() => {
@@ -57,7 +62,18 @@ const FileExplorer: React.FC<FileExplorerProps> = ({ initialFolderId }) => {
 
   const handleDelete = async (id: number) => {
     if (window.confirm('Are you sure you want to delete this?')) {
-      await fsApi.deleteFile(id);
+      if (isRecycleBin) {
+        await fsApi.deleteFile(id);
+      } else {
+        await fsApi.moveToRecycleBin(id);
+      }
+      loadFiles(currentFolderId);
+    }
+  };
+
+  const handleEmptyRecycleBin = async () => {
+    if (window.confirm('Are you sure you want to permanently delete all items in the Recycle Bin?')) {
+      await fsApi.emptyRecycleBin();
       loadFiles(currentFolderId);
     }
   };
@@ -67,14 +83,15 @@ const FileExplorer: React.FC<FileExplorerProps> = ({ initialFolderId }) => {
       if (item.name.includes('Local Disk')) return '/icons/hard disk.ico';
       if (item.name === 'My Music') return '/icons/music.ico';
       if (item.name === 'My Pictures') return '/icons/movies.ico';
-      return '/icons/computer.ico'; // Default folder icon
+      if (item.name === 'My Videos') return '/icons/movies.ico';
+      if (item.name === 'Recycle Bin') return '/icons/recycle full.ico';
+      return '/icons/folder.ico'; 
     }
     return '/icons/program.exe.ico';
   };
 
   const getPathString = () => {
     if (currentFolderId === 0) return 'My Computer';
-    // Simplified path - for a real OS we'd traverse parents
     return `My Computer\\${files[0]?.name || 'Drive'}`;
   };
 
@@ -138,18 +155,27 @@ const FileExplorer: React.FC<FileExplorerProps> = ({ initialFolderId }) => {
         <div className="w-[180px] bg-gradient-to-b from-[#7ba2e7] to-[#6375d6] border-r border-[#d4d0c8] flex flex-col p-2 gap-3 overflow-auto select-none">
           <div className="bg-white/90 rounded-t-lg shadow-md overflow-hidden">
             <div className="bg-gradient-to-r from-[#2151c5] to-[#3a71e3] p-1 px-2 text-white font-bold flex justify-between items-center">
-              <span className="text-[10px]">File Tasks</span>
+              <span className="text-[10px] uppercase">{isRecycleBin ? 'Recycle Tasks' : 'File Tasks'}</span>
               <div className="w-3 h-3 bg-white/20 rounded flex items-center justify-center text-[8px]">▼</div>
             </div>
             <div className="p-2 space-y-1">
-              <div className="text-[#2151c5] hover:underline cursor-pointer flex items-center gap-1" onClick={handleCreateFolder}>
-                <div className="w-2 h-2 bg-blue-500 rounded-sm"></div>
-                Make a new folder
-              </div>
-              <div className="text-[#2151c5] hover:underline cursor-pointer flex items-center gap-1" onClick={() => showXpAlert('Publish... not implemented')}>
-                <div className="w-2 h-2 bg-blue-500 rounded-sm"></div>
-                Publish to Web
-              </div>
+              {!isRecycleBin ? (
+                <>
+                  <div className="text-[#2151c5] hover:underline cursor-pointer flex items-center gap-1" onClick={handleCreateFolder}>
+                    <div className="w-2 h-2 bg-blue-500 rounded-sm"></div>
+                    Make a new folder
+                  </div>
+                  <div className="text-[#2151c5] hover:underline cursor-pointer flex items-center gap-1" onClick={() => showXpAlert('Publish... not implemented')}>
+                    <div className="w-2 h-2 bg-blue-500 rounded-sm"></div>
+                    Publish to Web
+                  </div>
+                </>
+              ) : (
+                <div className="text-[#2151c5] hover:underline cursor-pointer flex items-center gap-1" onClick={handleEmptyRecycleBin}>
+                  <img src="/icons/recycle full.ico" alt="" className="w-4 h-4 object-contain" />
+                  <span className="font-bold">Empty Recycle Bin</span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -183,10 +209,10 @@ const FileExplorer: React.FC<FileExplorerProps> = ({ initialFolderId }) => {
               </div>
               <span className="text-center break-words w-full group-hover:bg-[#0058e6] group-hover:text-white px-1 leading-tight">{item.name}</span>
               <button 
-                className="text-[8px] text-red-500 hover:underline mt-1 opacity-0 group-hover:opacity-100" 
+                className="text-[9px] text-red-500 hover:underline font-bold mt-1 opacity-0 group-hover:opacity-100" 
                 onClick={(e) => { e.stopPropagation(); item.id && handleDelete(item.id); }}
               >
-                Delete
+                {isRecycleBin ? 'Delete Permanently' : 'Delete'}
               </button>
             </div>
           ))}

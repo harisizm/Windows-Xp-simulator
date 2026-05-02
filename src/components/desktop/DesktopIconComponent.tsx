@@ -12,6 +12,7 @@ interface DesktopIconProps {
   defaultY: number;
   selected: boolean;
   onSelect: () => void;
+  onDelete?: () => void;
 }
 
 export const DesktopIcon: React.FC<DesktopIconProps> = ({ 
@@ -22,7 +23,8 @@ export const DesktopIcon: React.FC<DesktopIconProps> = ({
   defaultX, 
   defaultY, 
   selected, 
-  onSelect 
+  onSelect,
+  onDelete
 }) => {
   const [imageError, setImageError] = useState(false);
   const openContextMenu = useContextMenuStore(state => state.openMenu);
@@ -40,9 +42,9 @@ export const DesktopIcon: React.FC<DesktopIconProps> = ({
       { label: 'Cut', onClick: () => {}, disabled: true },
       { label: 'Copy', onClick: () => {}, disabled: true },
       { label: 'Create Shortcut', onClick: () => {}, disabled: true },
-      { label: 'Delete', onClick: () => {} },
-      { label: 'Rename', onClick: () => {} },
-      { label: 'Properties', onClick: () => {} },
+      { label: 'Delete', onClick: onDelete ? onDelete : () => {}, disabled: !onDelete },
+      { label: 'Rename', onClick: () => {}, disabled: true },
+      { label: 'Properties', onClick: () => {}, disabled: true },
     ]);
   };
 

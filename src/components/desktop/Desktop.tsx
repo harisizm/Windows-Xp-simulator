@@ -16,6 +16,14 @@ const SYSTEM_ICONS = [
   { name: 'Recycle Bin', icon: '/icons/recycle bin.ico', fallback: 'Trash2', app: 'File Explorer', memory: 20 },
   { name: 'Notepad', icon: '/icons/notepad.png', fallback: 'FileText', app: 'Notepad', memory: 10 },
   { name: 'Task Manager', icon: '/icons/task manager.png', fallback: 'Activity', app: 'Task Manager', memory: 30 },
+  { name: 'Control Panel', icon: '/icons/control panel.ico', fallback: 'Settings', app: 'Control Panel', memory: 15 },
+  { name: 'Internet Explorer', icon: '/icons/internet explorer.ico', fallback: 'Globe', app: 'Internet Explorer', memory: 25 },
+  { name: 'DVD Drive', icon: '/icons/dvd rom.ico', fallback: 'Disc', app: 'DVD Drive', memory: 15 },
+  { name: 'My Movies', icon: '/icons/movies.ico', fallback: 'Film', app: 'My Movies', memory: 20 },
+  { name: 'My Music', icon: '/icons/music.ico', fallback: 'Music', app: 'My Music', memory: 20 },
+  { name: 'Run...', icon: '/icons/run.ico', fallback: 'Terminal', app: 'Run', memory: 10 },
+  { name: 'Search', icon: '/icons/search.ico', fallback: 'Search', app: 'Search', memory: 15 },
+  { name: 'Setup', icon: '/icons/setup.exe.ico', fallback: 'FileSpreadsheet', app: 'Setup', memory: 15 },
 ];
 
 const Desktop: React.FC = () => {
@@ -29,9 +37,9 @@ const Desktop: React.FC = () => {
 
   React.useEffect(() => {
     const loadDesktopFiles = async () => {
-      const desktopFolder = await fsApi.getFolderByPath('Local Disk (C:)/Documents and Settings/haris/Desktop');
-      if (desktopFolder?.id) {
-        const files = await fsApi.getFilesByParentId(desktopFolder.id);
+      const desktopId = await fsApi.getDesktopFolderId();
+      if (desktopId) {
+        const files = await fsApi.getFilesByParentId(desktopId);
         setDynamicIcons(files);
       }
     };
@@ -66,6 +74,15 @@ const Desktop: React.FC = () => {
     setStartMenuOpen(false);
   };
 
+  const handleDelete = async (id: number) => {
+    if (window.confirm('Are you sure you want to delete this?')) {
+      await fsApi.moveToRecycleBin(id);
+      const desktopId = await fsApi.getDesktopFolderId();
+      const files = await fsApi.getFilesByParentId(desktopId);
+      setDynamicIcons(files);
+    }
+  };
+
   const handleContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
     openContextMenu(e.clientX, e.clientY, [
@@ -74,11 +91,26 @@ const Desktop: React.FC = () => {
       { label: 'Refresh', onClick: () => window.location.reload() },
       { label: 'Paste', onClick: () => {}, disabled: true },
       { label: 'Paste Shortcut', onClick: () => {}, disabled: true },
-      { label: 'New', onClick: async () => {
-        const desktopFolder = await fsApi.getFolderByPath('Local Disk (C:)/Documents and Settings/haris/Desktop');
-        if (desktopFolder?.id) {
-          const name = window.prompt('Folder name:');
-          if (name) await fsApi.createFolder(name, desktopFolder.id);
+      { label: 'New Folder', onClick: async () => {
+        const desktopId = await fsApi.getDesktopFolderId();
+        if (desktopId) {
+          const name = window.prompt('Enter folder name:', 'New Folder');
+          if (name) {
+            await fsApi.createFolder(name, desktopId);
+            const files = await fsApi.getFilesByParentId(desktopId);
+            setDynamicIcons(files);
+          }
+        }
+      }},
+      { label: 'New Text Document', onClick: async () => {
+        const desktopId = await fsApi.getDesktopFolderId();
+        if (desktopId) {
+          const name = window.prompt('Enter filename (e.g., test.txt):', 'test.txt');
+          if (name) {
+            await fsApi.createFile(name, desktopId, '');
+            const files = await fsApi.getFilesByParentId(desktopId);
+            setDynamicIcons(files);
+          }
         }
       }},
       { label: 'Properties', onClick: () => showXpAlert('Desktop Properties not implemented') },
@@ -118,6 +150,14 @@ const Desktop: React.FC = () => {
                 if (item.name === 'haris') {
                   const folder = await fsApi.getFolderByPath('Local Disk (C:)/Documents and Settings/haris');
                   handleLaunchApp('File Explorer', 20, { folderId: folder?.id });
+                } else if (item.name === 'Recycle Bin') {
+                  const { db } = await import('../../os/fs');
+                  let recycleBin = await db.files.where({ name: 'Recycle Bin', type: 'folder', parentId: 0 }).first();
+                  if (!recycleBin) {
+                    const id = await db.files.add({ name: 'Recycle Bin', type: 'folder', parentId: 0 });
+                    recycleBin = { id, name: 'Recycle Bin', type: 'folder', parentId: 0 };
+                  }
+                  handleLaunchApp('File Explorer', 20, { folderId: recycleBin?.id });
                 } else if (item.app) {
                   // @ts-ignore
                   handleLaunchApp(item.app, item.memory || 10, item.fsItem ? { folderId: item.fsItem.id } : undefined);
@@ -125,6 +165,7 @@ const Desktop: React.FC = () => {
                   showXpAlert('Not implemented');
                 }
               }} 
+              onDelete={(item as any).fsItem?.id ? () => handleDelete((item as any).fsItem.id) : undefined}
             />
           );
         })}

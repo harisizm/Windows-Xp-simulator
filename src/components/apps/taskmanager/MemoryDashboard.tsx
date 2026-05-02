@@ -20,7 +20,7 @@ const MemoryDashboard: React.FC = () => {
 
   return (
     <div className="w-full h-full flex flex-col gap-4 overflow-auto p-2 bg-[#ece9d8]">
-      <div className="flex gap-4 h-48">
+      <div className="flex gap-4 h-44">
         <div className="flex-1 bg-white border border-gray-400 p-2 flex flex-col">
           <div className="text-xs font-bold border-b mb-2">Memory Distribution (MB)</div>
           <div className="flex-1">
@@ -47,14 +47,14 @@ const MemoryDashboard: React.FC = () => {
         </div>
       </div>
 
-      <div className="flex-1 bg-white border border-gray-400 p-2 flex flex-col min-h-[200px]">
+      <div className="flex-1 bg-white border border-gray-400 p-2 flex flex-col min-h-[140px]">
         <div className="text-xs font-bold border-b mb-2">Per-Process Memory Allocation</div>
         <div className="flex-1">
           <ResponsiveBar
             data={barData}
             keys={['memory']}
             indexBy="name"
-            margin={{ top: 10, right: 10, bottom: 40, left: 60 }}
+            margin={{ top: 10, right: 10, bottom: 30, left: 60 }}
             padding={0.3}
             layout="horizontal"
             valueScale={{ type: 'linear' }}
@@ -66,7 +66,7 @@ const MemoryDashboard: React.FC = () => {
               tickRotation: 0,
               legend: 'Memory (MB)',
               legendPosition: 'middle',
-              legendOffset: 32
+              legendOffset: 25
             }}
             axisLeft={{
               tickSize: 5,
@@ -79,6 +79,12 @@ const MemoryDashboard: React.FC = () => {
             role="application"
           />
         </div>
+      </div>
+
+      {/* OS Concept Description at bottom */}
+      <div className="mt-1 p-1.5 bg-blue-50 border border-blue-200 text-blue-900 font-sans rounded text-[10px] flex-shrink-0">
+        <strong>OS Concepts:</strong> Memory managers use virtual and physical memory address spaces to load programs. 
+        Page allocation allows contiguous virtual ranges to map to non-contiguous physical RAM blocks.
       </div>
     </div>
   );

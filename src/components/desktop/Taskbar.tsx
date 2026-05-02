@@ -6,7 +6,7 @@ import { useContextMenuStore } from '../../os/contextMenuStore';
 interface TaskbarProps {
   startMenuOpen: boolean;
   setStartMenuOpen: (open: boolean) => void;
-  onLaunchApp: (appName: string, requiredMemory: number) => void;
+  onLaunchApp: (appName: string, requiredMemory: number, initialData?: any) => void;
 }
 
 const Taskbar: React.FC<TaskbarProps> = ({ startMenuOpen, setStartMenuOpen, onLaunchApp }) => {
@@ -15,8 +15,20 @@ const Taskbar: React.FC<TaskbarProps> = ({ startMenuOpen, setStartMenuOpen, onLa
   const openContextMenu = useContextMenuStore(state => state.openMenu);
   const updateWindowState = useProcessStore(state => state.updateWindowState);
   
-  // Only show processes that have an active UI window (Notepad, File Explorer, Task Manager)
-  const windowProcesses = processes.filter(p => ['Notepad', 'File Explorer', 'Task Manager'].includes(p.name));
+  // Only show processes that have an active UI window
+  const windowProcesses = processes.filter(p => [
+    'Notepad',
+    'File Explorer',
+    'Task Manager',
+    'Control Panel',
+    'DVD Drive',
+    'Internet Explorer',
+    'My Movies',
+    'My Music',
+    'Run',
+    'Search',
+    'Setup'
+  ].includes(p.name));
 
   const handleTaskbarContextMenu = (e: React.MouseEvent) => {
     e.preventDefault();
@@ -34,6 +46,16 @@ const Taskbar: React.FC<TaskbarProps> = ({ startMenuOpen, setStartMenuOpen, onLa
       { label: 'Lock the Taskbar', onClick: () => {}, disabled: true },
       { label: 'Properties', onClick: () => showXpAlert('Taskbar Properties not implemented') },
     ]);
+  };
+
+  const handleLaunchFolder = async (folderName: string) => {
+    const { fsApi } = await import('../../os/fs');
+    const folder = await fsApi.getFolderByPath(`Local Disk (C:)/Documents and Settings/haris/${folderName}`);
+    if (folder && folder.id) {
+      onLaunchApp('File Explorer', 20, { folderId: folder.id });
+    } else {
+      onLaunchApp('File Explorer', 20);
+    }
   };
 
   useEffect(() => {
@@ -56,7 +78,7 @@ const Taskbar: React.FC<TaskbarProps> = ({ startMenuOpen, setStartMenuOpen, onLa
           <div className="flex bg-white h-[320px]">
             {/* Left Column (White) */}
             <div className="w-[190px] flex flex-col p-1 border-r border-[#d4d0c8]">
-              <button className="flex items-center p-2 hover:bg-[#2566e8] hover:text-white text-left font-bold" onClick={() => { showXpAlert('Not implemented'); setStartMenuOpen(false); }}>
+              <button className="flex items-center p-2 hover:bg-[#2566e8] hover:text-white text-left font-bold" onClick={() => { onLaunchApp('Internet Explorer', 25); setStartMenuOpen(false); }}>
                 <img src="/icons/internet explorer.ico" alt="IE" className="w-8 h-8 mr-2 object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} /> 
                 <div className="flex flex-col leading-tight"><span>Internet</span><span className="font-normal text-gray-500 group-hover:text-white">Explorer</span></div>
               </button>
@@ -65,11 +87,11 @@ const Taskbar: React.FC<TaskbarProps> = ({ startMenuOpen, setStartMenuOpen, onLa
               <button className="flex items-center p-1.5 hover:bg-[#2566e8] hover:text-white text-left" onClick={() => { onLaunchApp('Notepad', 10); setStartMenuOpen(false); }}>
                 <img src="/icons/notepad.png" alt="Notepad" className="w-6 h-6 mr-2 object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} /> Notepad
               </button>
-              <button className="flex items-center p-1.5 hover:bg-[#2566e8] hover:text-white text-left" onClick={() => { showXpAlert('Paint not implemented yet. Try Notepad.'); setStartMenuOpen(false); }}>
-                <img src="/icons/program.exe.ico" alt="Paint" className="w-6 h-6 mr-2 object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} /> Paint
+              <button className="flex items-center p-1.5 hover:bg-[#2566e8] hover:text-white text-left" onClick={() => { onLaunchApp('Setup', 15); setStartMenuOpen(false); }}>
+                <img src="/icons/setup.exe.ico" alt="Paint" className="w-6 h-6 mr-2 object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} /> Setup
               </button>
-              <button className="flex items-center p-1.5 hover:bg-[#2566e8] hover:text-white text-left" onClick={() => { showXpAlert('Games not implemented'); setStartMenuOpen(false); }}>
-                <img src="/icons/movies.ico" alt="Games" className="w-6 h-6 mr-2 object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} /> Games
+              <button className="flex items-center p-1.5 hover:bg-[#2566e8] hover:text-white text-left" onClick={() => { onLaunchApp('My Movies', 20); setStartMenuOpen(false); }}>
+                <img src="/icons/movies.ico" alt="Games" className="w-6 h-6 mr-2 object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} /> My Movies
               </button>
               <button className="flex items-center p-1.5 hover:bg-[#2566e8] hover:text-white text-left" onClick={() => { onLaunchApp('Task Manager', 30); setStartMenuOpen(false); }}>
                 <img src="/icons/task manager.png" alt="Task Manager" className="w-6 h-6 mr-2 object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} /> Task Manager
@@ -84,13 +106,13 @@ const Taskbar: React.FC<TaskbarProps> = ({ startMenuOpen, setStartMenuOpen, onLa
             
             {/* Right Column (Light Blue) */}
             <div className="w-[190px] bg-[#d3e5fa] flex flex-col p-1 border-l border-white shadow-[inset_1px_0_0_#98b4e2]">
-              <button className="flex items-center p-1.5 hover:bg-[#2566e8] hover:text-white text-left font-bold" onClick={() => { showXpAlert('My Documents not implemented'); setStartMenuOpen(false); }}>
-                <img src="/icons/recycle bin.ico" alt="Docs" className="w-6 h-6 mr-2 object-contain opacity-0" /> My Documents
+              <button className="flex items-center p-1.5 hover:bg-[#2566e8] hover:text-white text-left font-bold" onClick={() => { handleLaunchFolder('My Documents'); setStartMenuOpen(false); }}>
+                <img src="/icons/computer.ico" alt="Docs" className="w-6 h-6 mr-2 object-contain" /> My Documents
               </button>
-              <button className="flex items-center p-1.5 hover:bg-[#2566e8] hover:text-white text-left font-bold" onClick={() => { showXpAlert('My Pictures not implemented'); setStartMenuOpen(false); }}>
-                <img src="/icons/movies.ico" alt="Pics" className="w-6 h-6 mr-2 object-contain opacity-0" /> My Pictures
+              <button className="flex items-center p-1.5 hover:bg-[#2566e8] hover:text-white text-left font-bold" onClick={() => { handleLaunchFolder('My Pictures'); setStartMenuOpen(false); }}>
+                <img src="/icons/movies.ico" alt="Pics" className="w-6 h-6 mr-2 object-contain" /> My Pictures
               </button>
-              <button className="flex items-center p-1.5 hover:bg-[#2566e8] hover:text-white text-left font-bold" onClick={() => { showXpAlert('My Music not implemented'); setStartMenuOpen(false); }}>
+              <button className="flex items-center p-1.5 hover:bg-[#2566e8] hover:text-white text-left font-bold" onClick={() => { handleLaunchFolder('My Music'); setStartMenuOpen(false); }}>
                 <img src="/icons/music.ico" alt="Music" className="w-6 h-6 mr-2 object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} /> My Music
               </button>
               <button className="flex items-center p-1.5 hover:bg-[#2566e8] hover:text-white text-left font-bold" onClick={() => { onLaunchApp('File Explorer', 20); setStartMenuOpen(false); }}>
@@ -99,16 +121,16 @@ const Taskbar: React.FC<TaskbarProps> = ({ startMenuOpen, setStartMenuOpen, onLa
               
               <div className="h-[1px] bg-gradient-to-r from-transparent via-[#98b4e2] to-transparent my-1"></div>
               
-              <button className="flex items-center p-1.5 hover:bg-[#2566e8] hover:text-white text-left" onClick={() => { showXpAlert('Control Panel not implemented'); setStartMenuOpen(false); }}>
+              <button className="flex items-center p-1.5 hover:bg-[#2566e8] hover:text-white text-left" onClick={() => { onLaunchApp('Control Panel', 15); setStartMenuOpen(false); }}>
                 <img src="/icons/control panel.ico" alt="Control Panel" className="w-6 h-6 mr-2 object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} /> Control Panel
               </button>
               
               <div className="h-[1px] bg-gradient-to-r from-transparent via-[#98b4e2] to-transparent my-1"></div>
 
-              <button className="flex items-center p-1.5 hover:bg-[#2566e8] hover:text-white text-left" onClick={() => { showXpAlert('Search not implemented'); setStartMenuOpen(false); }}>
+              <button className="flex items-center p-1.5 hover:bg-[#2566e8] hover:text-white text-left" onClick={() => { onLaunchApp('Search', 15); setStartMenuOpen(false); }}>
                 <img src="/icons/search.ico" alt="Search" className="w-6 h-6 mr-2 object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} /> Search
               </button>
-              <button className="flex items-center p-1.5 hover:bg-[#2566e8] hover:text-white text-left" onClick={() => { showXpAlert('Run not implemented'); setStartMenuOpen(false); }}>
+              <button className="flex items-center p-1.5 hover:bg-[#2566e8] hover:text-white text-left" onClick={() => { onLaunchApp('Run', 10); setStartMenuOpen(false); }}>
                 <img src="/icons/run.ico" alt="Run" className="w-6 h-6 mr-2 object-contain" onError={(e) => (e.currentTarget.style.display = 'none')} /> Run...
               </button>
             </div>
@@ -139,7 +161,7 @@ const Taskbar: React.FC<TaskbarProps> = ({ startMenuOpen, setStartMenuOpen, onLa
       )}
 
       {/* Main Taskbar */}
-      <div className="absolute bottom-0 left-0 w-full h-10 bg-gradient-to-b from-[#2566e8] via-[#0058e6] to-[#0045b5] flex items-center justify-between z-50 select-none">
+      <div onContextMenu={handleTaskbarContextMenu} className="absolute bottom-0 left-0 w-full h-10 bg-gradient-to-b from-[#2566e8] via-[#0058e6] to-[#0045b5] flex items-center justify-between z-50 select-none">
         <div className="flex items-center h-full">
           {/* Start Button */}
           <div 
@@ -160,6 +182,14 @@ const Taskbar: React.FC<TaskbarProps> = ({ startMenuOpen, setStartMenuOpen, onLa
               if (p.name === 'File Explorer') iconUrl = '/icons/computer.ico';
               if (p.name === 'Task Manager') iconUrl = '/icons/task manager.png';
               if (p.name === 'Notepad') iconUrl = '/icons/notepad.png';
+              if (p.name === 'Control Panel') iconUrl = '/icons/control panel.ico';
+              if (p.name === 'Internet Explorer') iconUrl = '/icons/internet explorer.ico';
+              if (p.name === 'DVD Drive') iconUrl = '/icons/dvd rom.ico';
+              if (p.name === 'My Movies') iconUrl = '/icons/movies.ico';
+              if (p.name === 'My Music') iconUrl = '/icons/music.ico';
+              if (p.name === 'Run') iconUrl = '/icons/run.ico';
+              if (p.name === 'Search') iconUrl = '/icons/search.ico';
+              if (p.name === 'Setup') iconUrl = '/icons/setup.exe.ico';
               
               const isMinimized = p.windowState === 'minimized';
               const isActive = p.state === 'Running' && !isMinimized;
@@ -191,8 +221,15 @@ const Taskbar: React.FC<TaskbarProps> = ({ startMenuOpen, setStartMenuOpen, onLa
         </div>
 
         {/* System Tray */}
-        <div className="h-full px-3 flex items-center justify-center bg-[#0099ff] bg-opacity-20 border-l border-white/20 text-white text-xs gap-3">
-          <span>{time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+        <div className="h-full px-3 flex items-center justify-center bg-[#0099ff] bg-opacity-20 border-l border-white/20 text-white gap-3 select-none">
+          <div className="flex flex-col items-center justify-center text-center">
+            <span className="text-xs font-bold whitespace-nowrap leading-none">
+              {time.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true })}
+            </span>
+            <span className="text-[10px] opacity-90 whitespace-nowrap leading-tight mt-0.5">
+              {time.toLocaleDateString([], { month: '2-digit', day: '2-digit', year: 'numeric' })}
+            </span>
+          </div>
           <button 
             className="hover:bg-white/20 p-1 rounded transition-colors text-white flex items-center justify-center"
             onClick={() => {

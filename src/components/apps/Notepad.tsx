@@ -8,13 +8,43 @@ const Notepad: React.FC = () => {
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
   const openContextMenu = useContextMenuStore(state => state.openMenu);
 
+  const [currentFileName, setCurrentFileName] = useState<string | null>(null);
+
   const handleSave = async () => {
-    const rootFiles = await fsApi.getFilesByParentId(0);
-    const documentsFolder = rootFiles.find(f => f.name === 'Documents');
-    const parentId = documentsFolder?.id || 0;
-    
-    await fsApi.createFile('notes.txt', parentId, content);
-    showXpAlert('File saved!');
+    let name = currentFileName;
+    if (!name) {
+      name = window.prompt('Enter filename (e.g., notes.txt):', 'notes.txt');
+    }
+    if (name) {
+      const parentId = 0;
+      await fsApi.createFile(name, parentId, content);
+      setCurrentFileName(name);
+      showXpAlert(`File saved as ${name}`);
+    }
+  };
+
+  const handleSaveAs = async () => {
+    const name = window.prompt('Enter filename (e.g., notes.txt):', 'notes.txt');
+    if (name) {
+      const parentId = 0;
+      await fsApi.createFile(name, parentId, content);
+      setCurrentFileName(name);
+      showXpAlert(`File saved as ${name}`);
+    }
+  };
+
+  const handleOpen = async () => {
+    const name = window.prompt('Enter filename to open:', 'notes.txt');
+    if (name) {
+      const files = await fsApi.getFilesByParentId(0);
+      const found = files.find(f => f.name === name);
+      if (found) {
+        setContent(found.content || '');
+        showXpAlert(`File ${name} opened!`);
+      } else {
+        showXpAlert(`File ${name} not found!`);
+      }
+    }
   };
 
   const handleNew = () => {
@@ -41,14 +71,14 @@ const Notepad: React.FC = () => {
   return (
     <div className="w-full h-full flex flex-col bg-white text-xs font-sans">
       {/* Menu Bar */}
-      <div className="flex bg-[#ece9d8] border-b border-gray-400 p-0.5 gap-2 select-none relative">
+      <div className="flex bg-[#ece9d8] border-b border-gray-400 p-0.5 gap-2 select-none relative z-50">
         <div className="px-2 py-0.5 hover:bg-blue-600 hover:text-white cursor-default" onClick={() => setActiveMenu(activeMenu === 'File' ? null : 'File')}>File</div>
         {activeMenu === 'File' && (
           <div className="absolute top-full left-0 bg-[#ece9d8] border border-gray-400 shadow-md z-50 flex flex-col w-40 py-1" onMouseLeave={() => setActiveMenu(null)}>
             <button className="px-4 py-1 text-left hover:bg-blue-600 hover:text-white" onClick={() => { handleNew(); setActiveMenu(null); }}>New</button>
-            <button className="px-4 py-1 text-left hover:bg-blue-600 hover:text-white" onClick={() => { showXpAlert('Open... not implemented'); setActiveMenu(null); }}>Open...</button>
+            <button className="px-4 py-1 text-left hover:bg-blue-600 hover:text-white" onClick={() => { handleOpen(); setActiveMenu(null); }}>Open...</button>
             <button className="px-4 py-1 text-left hover:bg-blue-600 hover:text-white" onClick={() => { handleSave(); setActiveMenu(null); }}>Save</button>
-            <button className="px-4 py-1 text-left hover:bg-blue-600 hover:text-white" onClick={() => { showXpAlert('Save As... not implemented'); setActiveMenu(null); }}>Save As...</button>
+            <button className="px-4 py-1 text-left hover:bg-blue-600 hover:text-white" onClick={() => { handleSaveAs(); setActiveMenu(null); }}>Save As...</button>
             <div className="h-[1px] bg-gray-400 my-1 mx-1"></div>
             <button className="px-4 py-1 text-left hover:bg-blue-600 hover:text-white" onClick={() => { showXpAlert('Page Setup... not implemented'); setActiveMenu(null); }}>Page Setup...</button>
             <button className="px-4 py-1 text-left hover:bg-blue-600 hover:text-white" onClick={() => { showXpAlert('Print... not implemented'); setActiveMenu(null); }}>Print...</button>

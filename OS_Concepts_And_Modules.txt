@@ -1,0 +1,64 @@
+========================================================================
+WINDOWS XP SIMULATOR: TASK MANAGER MODULES AND OS CONCEPTS SUMMARY
+========================================================================
+
+------------------------------------------------------------------------
+PART 1: SECTIONS AND MODULES IN TASK MANAGER
+------------------------------------------------------------------------
+The Task Manager contains 6 core tabs/modules for monitoring the system:
+
+1. Processes Tab
+   - Displays real-time metadata of all processes in a table.
+   - Attributes: Image Name, PID, CPU %, CPU Time, Memory Usage, State.
+   - Interactive Options: 
+     - Let users change the active Scheduling Algorithm (FCFS, Round Robin, Priority).
+     - End Task/Terminate Process.
+
+2. CPU Monitor Tab
+   - Visualizes real-time CPU usage history on a dynamic graph.
+   - Tracks CPU utilization per tick depending on active process workload.
+
+3. Memory Tab
+   - Displays Commit Charge, available vs. total physical memory.
+   - Shows pie charts or progress bars illustrating system memory footprint.
+
+4. Scheduling Tab
+   - Draws a live visualization of execution blocks for each process.
+   - Serves as a Gantt-chart style timeline for analyzing CPU scheduling algorithms.
+
+5. State Flow Tab
+   - Shows the process lifecycle state transitions (New -> Ready -> Running -> Waiting -> Terminated).
+   - Highlights the current phase of the selected or active processes.
+
+6. Performance Tab
+   - Provides summary metrics including Average Wait Time, Average Turnaround Time, and Throughput.
+
+
+------------------------------------------------------------------------
+PART 2: MAIN OPERATING SYSTEM CONCEPTS IMPLEMENTED
+------------------------------------------------------------------------
+
+1. Process Control Block (PCB)
+   - Every process maintains essential context: pid, name, state, memory size, priority, arrivalTime, and waitTime.
+
+2. Process Lifecycle & State Transitions
+   - Full implementation of states: New, Ready, Running, Waiting, Terminated.
+   - State transitions are managed directly via `useProcessStore`.
+
+3. CPU Scheduling & Multiprogramming
+   - Real-time CPU scheduler periodically ticking every 500ms (`useSchedulerStore`).
+   - Supports 3 core scheduling strategies:
+     - Round Robin (RR): Preemptive with constant time quantum.
+     - First-Come, First-Served (FCFS): Non-preemptive based on arrival.
+     - Priority Scheduling: Preemptive based on process priority level.
+
+4. Memory Allocation and Management
+   - Simulated physical memory heap where memory blocks are allocated on process start and freed on process exit.
+   - Implements Out-of-Memory (OOM) alerts and locks down launching processes if sufficient memory is unavailable.
+
+5. Simulated File System (VFS)
+   - IndexedDB-based file storage managing a hierarchical virtual directory structure.
+   - File entities map to path strings, folders, files, and file contents.
+
+6. Desktop Window Manager
+   - Windowing system that implements multitasking, window layering (Z-index), dragging, resizing, and maximizing/minimizing.

@@ -1,8 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Rnd } from 'react-rnd';
 import { useProcessStore } from '../../os/processStore';
 import { useMemoryStore } from '../../os/memoryStore';
-
 import { useContextMenuStore } from '../../os/contextMenuStore';
 
 interface WindowProps {
@@ -23,6 +22,9 @@ const Window: React.FC<WindowProps> = ({ pid, title, children, defaultWidth = 40
   const updateWindowPosition = useProcessStore(state => state.updateWindowPosition);
   const freeMemory = useMemoryStore(state => state.freeMemory);
   const openContextMenu = useContextMenuStore(state => state.openMenu);
+
+  const [isDragging, setIsDragging] = useState(false);
+  const [isResizing, setIsResizing] = useState(false);
 
   if (!process) return null;
 
@@ -54,8 +56,6 @@ const Window: React.FC<WindowProps> = ({ pid, title, children, defaultWidth = 40
   const isMaximized = process.windowState === 'maximized';
   const isMinimized = process.windowState === 'minimized';
 
-  if (isMinimized) return null;
-
   const currentSize = isMaximized 
     ? { width: '100vw', height: 'calc(100vh - 40px)' } 
     : { width: process.width || defaultWidth, height: process.height || defaultHeight };
@@ -68,12 +68,16 @@ const Window: React.FC<WindowProps> = ({ pid, title, children, defaultWidth = 40
     <Rnd
       size={currentSize}
       position={currentPosition}
-      onDragStop={(e, d) => {
+      onDragStart={() => setIsDragging(true)}
+      onDragStop={(_e, d) => {
+        setIsDragging(false);
         if (!isMaximized) {
           updateWindowPosition(pid, d.x, d.y, Number(currentSize.width), Number(currentSize.height));
         }
       }}
-      onResizeStop={(e, direction, ref, delta, position) => {
+      onResizeStart={() => setIsResizing(true)}
+      onResizeStop={(_e, _direction, ref, _delta, position) => {
+        setIsResizing(false);
         if (!isMaximized) {
           updateWindowPosition(pid, position.x, position.y, ref.offsetWidth, ref.offsetHeight);
         }
@@ -87,18 +91,24 @@ const Window: React.FC<WindowProps> = ({ pid, title, children, defaultWidth = 40
         topRight: true, bottomRight: true, bottomLeft: true, topLeft: true
       } : false}
       onMouseDown={() => setZIndex(pid)}
-      className={`absolute flex flex-col bg-[#ece9d8] border border-[#0058e6] shadow-[2px_2px_10px_rgba(0,0,0,0.5)] rounded-t-md ${isMaximized ? 'rounded-none border-none' : ''}`}
+      className={`absolute flex flex-col bg-[#ece9d8] border border-[#0058e6] shadow-[2px_2px_10px_rgba(0,0,0,0.5)] rounded-t-md overflow-hidden select-none select-none ${
+        isMaximized ? 'rounded-none border-none' : ''
+      } ${
+        isMinimized ? 'scale-90 opacity-0 translate-y-[200px] pointer-events-none duration-300' : 'scale-100 opacity-100 duration-300'
+      } ${
+        !isDragging && !isResizing ? 'transition-all duration-300 ease-in-out' : ''
+      }`}
       style={{ zIndex }}
       dragHandleClassName="window-titlebar"
       resizeHandleStyles={{
-        top: { cursor: 'ns-resize !important', height: '8px', top: '-4px' },
-        bottom: { cursor: 'ns-resize !important', height: '8px', bottom: '-4px' },
-        left: { cursor: 'ew-resize !important', width: '8px', left: '-4px' },
-        right: { cursor: 'ew-resize !important', width: '8px', right: '-4px' },
-        topLeft: { cursor: 'nwse-resize !important', width: '16px', height: '16px', top: '-8px', left: '-8px' },
-        topRight: { cursor: 'nesw-resize !important', width: '16px', height: '16px', top: '-8px', right: '-8px' },
-        bottomLeft: { cursor: 'nesw-resize !important', width: '16px', height: '16px', bottom: '-8px', left: '-8px' },
-        bottomRight: { cursor: 'nwse-resize !important', width: '16px', height: '16px', bottom: '-8px', right: '-8px' },
+        top: { cursor: 'ns-resize', height: '8px', top: '-4px' },
+        bottom: { cursor: 'ns-resize', height: '8px', bottom: '-4px' },
+        left: { cursor: 'ew-resize', width: '8px', left: '-4px' },
+        right: { cursor: 'ew-resize', width: '8px', right: '-4px' },
+        topLeft: { cursor: 'nwse-resize', width: '16px', height: '16px', top: '-8px', left: '-8px' },
+        topRight: { cursor: 'nesw-resize', width: '16px', height: '16px', top: '-8px', right: '-8px' },
+        bottomLeft: { cursor: 'nesw-resize', width: '16px', height: '16px', bottom: '-8px', left: '-8px' },
+        bottomRight: { cursor: 'nwse-resize', width: '16px', height: '16px', bottom: '-8px', right: '-8px' },
       }}
     >
       {/* Title Bar */}
@@ -108,13 +118,13 @@ const Window: React.FC<WindowProps> = ({ pid, title, children, defaultWidth = 40
         <div className="flex items-center text-sm font-bold truncate drop-shadow-md">
           {title}
         </div>
-        <div className="flex gap-1 ml-2">
-          <button className="w-6 h-6 bg-[#0058e6] hover:bg-[#3a93ff] border border-white rounded-sm flex items-center justify-center shadow-inner text-xs font-bold pb-1"
-                  onClick={handleMinimize}>_</button>
-          <button className="w-6 h-6 bg-[#0058e6] hover:bg-[#3a93ff] border border-white rounded-sm flex items-center justify-center shadow-inner text-xs font-bold"
-                  onClick={handleMaximize}>{isMaximized ? '❐' : '□'}</button>
-          <button className="w-6 h-6 bg-[#e81123] hover:bg-[#ff4d4d] border border-white rounded-sm flex items-center justify-center shadow-inner text-xs font-bold pb-0.5"
-                  onClick={handleClose}>×</button>
+        <div className="flex gap-1 ml-2 select-none">
+          <button className="w-6 h-6 bg-[#0058e6] hover:bg-[#3a93ff] border border-white rounded-sm flex items-center justify-center shadow-inner text-xs font-bold pb-1 select-none"
+                  onClick={(e) => { e.stopPropagation(); handleMinimize(); }}>_</button>
+          <button className="w-6 h-6 bg-[#0058e6] hover:bg-[#3a93ff] border border-white rounded-sm flex items-center justify-center shadow-inner text-xs font-bold select-none"
+                  onClick={(e) => { e.stopPropagation(); handleMaximize(); }}>{isMaximized ? '❐' : '□'}</button>
+          <button className="w-6 h-6 bg-[#e81123] hover:bg-[#ff4d4d] border border-white rounded-sm flex items-center justify-center shadow-inner text-xs font-bold pb-0.5 select-none"
+                  onClick={(e) => { e.stopPropagation(); handleClose(); }}>×</button>
         </div>
       </div>
 

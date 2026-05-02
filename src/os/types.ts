@@ -17,6 +17,7 @@ export interface Process {
   startTime?: number; // Time when process first started running
   waitTime: number; // Total ticks spent in 'Ready' state
   initialData?: any;
+  burstTime: number; // Total estimated CPU time/burst required
 }
 
 export type SchedulingAlgorithm = 'FCFS' | 'RR' | 'Priority';

@@ -19,6 +19,8 @@ export const useProcessStore = create<ProcessStore>((set, get) => ({
   
   spawnProcess: (name, memory, priority = 1, initialData) => {
     const pid = get().nextPid;
+    // Generate a default CPU burst time based on priority or random
+    const burstTime = Math.floor(Math.random() * 6) + 4;
     const newProcess: Process = {
       pid,
       name,
@@ -29,7 +31,8 @@ export const useProcessStore = create<ProcessStore>((set, get) => ({
       windowState: 'normal',
       arrivalTime: Date.now(),
       waitTime: 0,
-      initialData
+      initialData,
+      burstTime
     };
     
     set((state) => ({

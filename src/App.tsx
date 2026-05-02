@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import { useEffect } from 'react';
 import Desktop from './components/desktop/Desktop';
 import BootScreen from './components/desktop/BootScreen';
 import XpAlertDialog from './components/desktop/XpAlertDialog';
